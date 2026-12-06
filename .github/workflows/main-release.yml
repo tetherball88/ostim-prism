@@ -154,13 +154,15 @@ jobs:
           DRY_FILENAME: out/OStimPrism_${{ needs.make-release.outputs.clean_version }}.zip
           DRY_VERSION: ${{ needs.make-release.outputs.clean_version }}
           DRY_DISPLAY_NAME: OStim Prism ${{ needs.make-release.outputs.clean_version }}
+          DRY_DESCRIPTION: "MAKE SURE YOU INSTALLED Magelight UI"
           DRY_CHANGELOG: ${{ needs.make-release.outputs.changelog_text }}
         run: |
           echo "=== DRY RUN: Nexus Mods upload skipped ==="
           ls -lh "${DRY_FILENAME}"
           echo "version: ${DRY_VERSION}"
           echo "display_name: ${DRY_DISPLAY_NAME}"
-          echo "--- description & changelog ---"
+          echo "description: ${DRY_DESCRIPTION}"
+          echo "--- changelog ---"
           printf '%s\n' "${DRY_CHANGELOG}"
 
       - name: Upload to Nexus Mods
@@ -173,6 +175,7 @@ jobs:
           filename: out/OStimPrism_${{ needs.make-release.outputs.clean_version }}.zip
           version: ${{ needs.make-release.outputs.clean_version }}
           display_name: OStim Prism
+          description: "MAKE SURE YOU INSTALLED Magelight UI"
           changelog: ${{ needs.make-release.outputs.changelog_text }}
           category: main
           update_mod_version: true

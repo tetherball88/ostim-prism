@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0
+
+### Added
+
+- **Themed Main Sidebar Icons (OIconForge & DDS Replacer Support)** — The 4 left sidebar buttons (**Navigation**, **Utility Options**, **Align Menu**, **Search**) now automatically load your active **OIconForge** theme icons via `OIconForge_ResolveStaticIcon` (and fall back cleanly to loose `Data/Interface/OStim/icons/OStim/symbols/*.dds` replacers or the bundled `.png` icons when OIconForge is not installed).
+
+### Changed
+
+- **MIT CommonLibVR Build & License Guard** — Switched the SKSE plugin build to MIT-licensed CommonLibVR (`SkyrimVM::GetImpl()`) and added a CMake guard refusing GPL CommonLib builds.
+
+---
+
 ## v2.1.1
 
 ### Fixed

@@ -13,7 +13,7 @@ namespace {
 
     void DispatchOThreadIntCall(const char* methodName, uint32_t threadID) {
         const auto* skyrimVM = RE::SkyrimVM::GetSingleton();
-        auto vm = skyrimVM ? skyrimVM->GetVMRuntimeData().impl : nullptr;
+        auto vm = skyrimVM ? skyrimVM->GetImpl() : nullptr;
         if (!vm) {
             SKSE::log::warn("DispatchOThreadIntCall({}): VM unavailable", methodName);
             return;

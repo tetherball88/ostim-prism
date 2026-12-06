@@ -26,6 +26,7 @@ public:
     void UpdateExcitements(bool forceResendPortraits = false);
     void UpdateNavigation();
     void UpdateOptions();
+    void UpdateControlButtonIcons(bool force = false);
     void UpdateThreadStatus();
     void UpdateKeys();
     void UpdateSettings();
@@ -85,6 +86,7 @@ private:
     int64_t lastXInputProbeMs = 0;
     int activeXInputSlot = -1;
     uint32_t activeUnfocusedHoldKey = 0;
+    std::array<std::string, 4> lastControlButtonIconPaths{};
 
     void NoteDirectControl(OstimNG_API::Thread::Controls control);
     bool WasRecentlyHandledDirectly(OstimNG_API::Thread::Controls control, int64_t eventTimeMs) const;

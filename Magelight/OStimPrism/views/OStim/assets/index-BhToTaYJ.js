@@ -7359,7 +7359,15 @@
       const { activeIndex, buttons } = state.controlButtons;
       const next = Math.max(0, Math.min(activeIndex + direction, buttons.length - 1));
       return { controlButtons: { ...state.controlButtons, activeIndex: next } };
-    })
+    }),
+    updateControlButtonIcons: (icons) => set((state) => ({
+      controlButtons: {
+        ...state.controlButtons,
+        buttons: state.controlButtons.buttons.map(
+          (button) => Object.prototype.hasOwnProperty.call(icons, button.id) ? { ...button, iconData: icons[button.id] || void 0 } : button
+        )
+      }
+    }))
   });
   const createSearchSlice = (set, get) => ({
     search: {
@@ -10180,6 +10188,10 @@
       console.log("updateOptions called with:", utilityOptions);
       const options = typeof utilityOptions === "string" ? JSON.parse(utilityOptions) : utilityOptions;
       store2.updateUtilityOptions(options);
+    };
+    window.updateControlButtonIcons = (icons) => {
+      const parsed = typeof icons === "string" ? JSON.parse(icons) : icons;
+      store2.updateControlButtonIcons(parsed);
     };
     window.updateKeys = (keys) => {
       const parsed = typeof keys === "string" ? JSON.parse(keys) : keys;

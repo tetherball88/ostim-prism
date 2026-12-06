@@ -2,6 +2,7 @@
 #include "PrismaUIManager.h"
 #include "PortraitManager.h"
 #include "Settings.h"
+#include "UIUtil.h"
 #include "REX/W32/XINPUT.h"
 #include <thread>
 #include <chrono>
@@ -229,6 +230,20 @@ namespace {
                / L"Data" / L"Magelight" / L"OStimPrism" / L"views" / L"OStim" / L"index.html";
         const auto u = p.u8string();
         return std::string(reinterpret_cast<const char*>(u.data()), u.size());
+    }
+
+    std::string ResolveControlButtonIconPath(const char* defaultRelPath) {
+        using ResolveStaticIconFn = const char* (*)(const char*);
+        if (const HMODULE hOif = GetModuleHandleA("OIconForge.dll")) {
+            const auto fn = reinterpret_cast<ResolveStaticIconFn>(
+                reinterpret_cast<void*>(GetProcAddress(hOif, "OIconForge_ResolveStaticIcon")));
+            if (fn) {
+                if (const char* themed = fn(defaultRelPath); themed && themed[0] != '\0') {
+                    return std::string(themed);
+                }
+            }
+        }
+        return std::string(defaultRelPath);
     }
 }
 
@@ -982,6 +997,7 @@ void PrismaUIManager::Show() {
 
     magelight->InvokeJS(view, "showMenu('navigation')");
     UpdateSettings();
+    UpdateControlButtonIcons(false);
     UpdateNavigation();
     UpdateExcitements(true);
     UpdateOptions();
@@ -1307,6 +1323,57 @@ void PrismaUIManager::UpdateOptions() {
     magelight->InvokeJS(view, script.c_str());
 }
 
+void PrismaUIManager::UpdateControlButtonIcons(bool force) {
+    if (!IsViewValid()) {
+        return;
+    }
+
+    struct ButtonIconSpec {
+        const char* id;
+        const char* defaultPath;
+    };
+    static constexpr std::array<ButtonIconSpec, 4> kButtons{{
+        {"navigation",     "OStim/icons/OStim/symbols/rotate_cw.dds"},
+        {"utilityOptions", "OStim/icons/OStim/symbols/settings.dds"},
+        {"alignMenu",      "OStim/icons/OStim/symbols/alignment.dds"},
+        {"searchMenu",     "OStim/icons/OStim/symbols/search.dds"},
+    }};
+
+    std::array<std::string, 4> resolvedPaths{};
+    bool changed = force;
+    for (size_t i = 0; i < kButtons.size(); ++i) {
+        resolvedPaths[i] = ResolveControlButtonIconPath(kButtons[i].defaultPath);
+        if (resolvedPaths[i] != lastControlButtonIconPaths[i]) {
+            changed = true;
+        }
+    }
+    if (!changed) {
+        return;
+    }
+
+    json iconsJson = json::object();
+    size_t loadedCount = 0;
+    for (size_t i = 0; i < kButtons.size(); ++i) {
+        std::string fullPath = "Data\\Interface\\" + resolvedPaths[i];
+        std::replace(fullPath.begin(), fullPath.end(), '/', '\\');
+
+        std::error_code ec;
+        std::string b64;
+        if (std::filesystem::is_regular_file(fullPath, ec)) {
+            b64 = UIUtil::getIconBase64(resolvedPaths[i]);
+        }
+        if (!b64.empty()) {
+            ++loadedCount;
+        }
+        iconsJson[kButtons[i].id] = b64;
+    }
+
+    lastControlButtonIconPaths = resolvedPaths;
+    std::string script = "updateControlButtonIcons(" + iconsJson.dump() + ")";
+    SKSE::log::info("UpdateControlButtonIcons synced {}/4 sidebar icons", loadedCount);
+    magelight->InvokeJS(view, script.c_str());
+}
+
 void PrismaUIManager::UpdateThreadStatus() {
     if (!IsViewValid()) {
         return;
@@ -1483,6 +1550,7 @@ void PrismaUIManager::OnMagelightEvent(const MAGELIGHT_API::EventData* ev, void*
 
             manager->UpdateSettings();
             manager->UpdateKeys();
+            manager->UpdateControlButtonIcons(true);
             manager->magelight->InvokeJS(ev->view, "setGameReady()");
 
             if (manager->currentThreadID != INVALID_THREAD_ID) {

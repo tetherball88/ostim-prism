@@ -111,6 +111,8 @@ declare global {
         updateNavigation(navigationOptions: ListOption[] | string): void;
         /** Called by Skyrim to update the utility options. */
         updateOptions(utilityOptions: ListOption[] | string): void;
+        /** Called by Skyrim to update sidebar control button icons (e.g. OIconForge themed DDS). */
+        updateControlButtonIcons(icons: Record<string, string> | string): void;
         /** Called by Skyrim to update key bindings. */
         updateKeys(keys: Keys | string): void;
         /** Called by Skyrim to update UI layout settings from OStimPrism.ini. */

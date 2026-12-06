@@ -34,6 +34,7 @@ export interface ControlButtonsSlice {
     };
     setButtonsActiveIndex: (index: number) => void;
     moveControlButtonsFocus: (direction: number) => void;
+    updateControlButtonIcons: (icons: Record<string, string>) => void;
 }
 
 export interface SearchSlice {

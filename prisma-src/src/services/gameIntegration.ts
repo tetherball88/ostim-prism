@@ -26,6 +26,13 @@ export function setupGameIntegration(store: StoreState) {
         store.updateUtilityOptions(options);
     };
 
+    window.updateControlButtonIcons = (icons: string | Record<string, string>) => {
+        const parsed = typeof icons === 'string'
+            ? JSON.parse(icons)
+            : icons;
+        store.updateControlButtonIcons(parsed);
+    };
+
     window.updateKeys = (keys: string | any) => {
         const parsed = typeof keys === 'string'
             ? JSON.parse(keys)

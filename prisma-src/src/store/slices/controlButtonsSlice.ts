@@ -19,4 +19,14 @@ export const createControlButtonsSlice: StoreSlice<import('../types').ControlBut
         const next = Math.max(0, Math.min(activeIndex + direction, buttons.length - 1));
         return { controlButtons: { ...state.controlButtons, activeIndex: next } };
     }),
+    updateControlButtonIcons: (icons: Record<string, string>) => set((state) => ({
+        controlButtons: {
+            ...state.controlButtons,
+            buttons: state.controlButtons.buttons.map((button) =>
+                Object.prototype.hasOwnProperty.call(icons, button.id)
+                    ? { ...button, iconData: icons[button.id] || undefined }
+                    : button
+            ),
+        },
+    })),
 });

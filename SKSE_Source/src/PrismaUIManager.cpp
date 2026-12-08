@@ -215,12 +215,16 @@ namespace {
     }
 
     void SetCrosshairTarget(bool hasTarget) {
-        auto ui = RE::UI::GetSingleton();
-        if (!ui) return;
-        auto hudMenu = ui->GetMenu(RE::HUDMenu::MENU_NAME);
-        if (!hudMenu || !hudMenu->uiMovie) return;
-        RE::GFxValue args[6]{hasTarget, "", false, true, false, false};
-        hudMenu->uiMovie->Invoke("_root.HUDMovieBaseInstance.SetCrosshairTarget", nullptr, args, 6);
+        auto* tasks = SKSE::GetTaskInterface();
+        if (!tasks) return;
+        tasks->AddUITask([hasTarget]() {
+            auto ui = RE::UI::GetSingleton();
+            if (!ui) return;
+            auto hudMenu = ui->GetMenu(RE::HUDMenu::MENU_NAME);
+            if (!hudMenu || !hudMenu->uiMovie) return;
+            RE::GFxValue args[6]{hasTarget, "", false, true, false, false};
+            hudMenu->uiMovie->Invoke("_root.HUDMovieBaseInstance.SetCrosshairTarget", nullptr, args, 6);
+        });
     }
 
     std::string GetPagePath() {

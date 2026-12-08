@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.2.1
+
+### Fixed
+
+- **Random CTD on Scene Start/End (Scaleform Thread Safety)** — Fixed a rare crash (`SkyrimSE.exe` Scaleform GFx access violation) when starting or ending an OStim scene by dispatching the HUD crosshair prompt update (`SetCrosshairTarget`) through SKSE's UI task queue (`AddUITask`) instead of `AddTask`, preventing concurrent access with Scaleform UI rendering.
+
+---
+
 ## v2.2.0
 
 ### Added

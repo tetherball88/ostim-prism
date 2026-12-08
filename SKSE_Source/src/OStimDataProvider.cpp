@@ -26,7 +26,7 @@ namespace {
 }
 
 void OStimDataProvider::Initialize() {
-    ostimAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 2, 0));
+    ostimAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 2, 1));
 
     if (ostimAPI) {
         SKSE::log::info("OStim Thread API connected successfully");

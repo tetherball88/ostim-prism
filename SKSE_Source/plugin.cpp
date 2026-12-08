@@ -95,7 +95,7 @@ SKSEPluginLoad(const LoadInterface* skse) {
                         PortraitManager::GetSingleton()->Initialize();
 
                         // Register event callback with OStim Thread API
-                        auto threadAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 2, 0));
+                        auto threadAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 2, 1));
                         if (threadAPI) {
                             threadAPI->RegisterEventCallback(PrismaUIManager::OnThreadEvent, nullptr);
                             

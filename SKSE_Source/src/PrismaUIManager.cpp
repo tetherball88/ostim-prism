@@ -1081,6 +1081,10 @@ void PrismaUIManager::Hide() {
     if (IsViewValid()) {
         magelight->InvokeJS(view, "handleControlEnd()");
         magelight->InvokeJS(view, "showMenu('navigation')");
+        if (mainBlockHiddenInUI) {
+            mainBlockHiddenInUI = false;
+            magelight->InvokeJS(view, "setMainBlockHidden(false)");
+        }
     }
 
     ApplyVisibility();
@@ -1120,8 +1124,23 @@ void PrismaUIManager::ResetIdleTimer() {
 
 void PrismaUIManager::ApplyVisibility() {
     if (!IsViewValid()) return;
-    bool shouldHide = (currentThreadID == INVALID_THREAD_ID) || hiddenByMenu || hiddenByUser || hiddenByIdle;
-    if (shouldHide) {
+
+    const int mode = Settings::GetSingleton()->excitementVisibilityMode; // 0 = hide on idle & hide UI, 1 = visible on idle, 2 = always visible
+    const bool hardHide = (currentThreadID == INVALID_THREAD_ID) || hiddenByMenu;
+    const bool hideMainBlock = hardHide || hiddenByUser || hiddenByIdle;
+
+    bool keepExcitementVisible = false;
+    if (!hardHide) {
+        if (mode == 2) {
+            keepExcitementVisible = true;
+        } else if (mode == 1) {
+            keepExcitementVisible = !hiddenByUser;
+        }
+    }
+
+    const bool shouldHideView = hardHide || (hideMainBlock && !keepExcitementVisible);
+
+    if (shouldHideView) {
         EndUnfocusedHold();
         if (HasFocus()) {
             SetFocus(false);
@@ -1130,10 +1149,29 @@ void PrismaUIManager::ApplyVisibility() {
         }
         magelight->ShowView(view, false);
         isCurrentlyVisible = false;
+        if (mainBlockHiddenInUI) {
+            mainBlockHiddenInUI = false;
+            magelight->InvokeJS(view, "setMainBlockHidden(false)");
+        }
     } else {
-        bool wasHidden = !isCurrentlyVisible;
+        if (hideMainBlock) {
+            EndUnfocusedHold();
+            if (HasFocus()) {
+                SetFocus(false);
+            } else {
+                magelight->CancelUIModeRequest(modId);
+            }
+        }
+
+        const bool wasHidden = !isCurrentlyVisible;
         magelight->ShowView(view, true);
         isCurrentlyVisible = true;
+
+        if (mainBlockHiddenInUI != hideMainBlock) {
+            mainBlockHiddenInUI = hideMainBlock;
+            magelight->InvokeJS(view, hideMainBlock ? "setMainBlockHidden(true)" : "setMainBlockHidden(false)");
+        }
+
         if (wasHidden) {
             UpdateExcitements();
         }
@@ -1251,6 +1289,7 @@ void PrismaUIManager::UpdateSettings()
     json j = {
         {"enableGridMenu", settings->enableGridMenu},
         {"enablePortraits", settings->enablePortraits},
+        {"excitementVisibilityMode", settings->excitementVisibilityMode},
         {"gridColumns", settings->gridColumns},
         {"gridRows", settings->gridRows},
         {"mainBlockX", settings->mainBlockX},
@@ -1610,6 +1649,7 @@ void PrismaUIManager::OnMagelightEvent(const MAGELIGHT_API::EventData* ev, void*
             manager->UpdateSettings();
             manager->UpdateKeys();
             manager->UpdateControlButtonIcons(true);
+            manager->magelight->InvokeJS(ev->view, manager->mainBlockHiddenInUI ? "setMainBlockHidden(true)" : "setMainBlockHidden(false)");
             manager->magelight->InvokeJS(ev->view, "setGameReady()");
 
             if (manager->currentThreadID != INVALID_THREAD_ID) {
@@ -1980,7 +2020,9 @@ void PrismaUIManager::HandleActionOnGameThread(const std::string& data) {
             bool enableGrid = payload.value("enableGridMenu", settings->enableGridMenu);
             bool prevPortraits = settings->enablePortraits;
             bool enablePortraits = payload.value("enablePortraits", settings->enablePortraits);
-            settings->SaveLayout(mainX, mainY, mainScale, exciteX, exciteY, exciteScale, cols, rows, enableGrid, enablePortraits);
+            int excitementVisibilityMode = payload.value("excitementVisibilityMode", settings->excitementVisibilityMode);
+            settings->SaveLayout(mainX, mainY, mainScale, exciteX, exciteY, exciteScale, cols, rows, enableGrid, enablePortraits, excitementVisibilityMode);
+            ApplyVisibility();
             if (enablePortraits && !prevPortraits) {
                 PortraitManager::GetSingleton()->Initialize();
                 UpdateExcitements(true);

@@ -162,3 +162,10 @@
     border-color: var(--amber);
     color: #fff;
 }
+
+.block-toggle-btn.active.strong {
+    background: rgba(200, 168, 75, 0.36);
+    border-color: var(--amber-light);
+    box-shadow: 0 0 6px var(--amber-dim);
+    color: #fff;
+}

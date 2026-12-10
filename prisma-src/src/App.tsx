@@ -13,6 +13,7 @@ function App() {
   const updateActiveMenu = useOStimStore(state => state.updateActiveMenu);
   const activeMenu = useOStimStore(state => state.activeMenu);
   const focusBlock = useOStimStore(state => state.focusBlock);
+  const mainBlockHidden = useOStimStore(state => state.mainBlockHidden);
   const settings = useOStimStore(state => state.settings);
   const updateSettings = useOStimStore(state => state.updateSettings);
   const saveLayoutSettings = useOStimStore(state => state.saveLayoutSettings);
@@ -122,7 +123,7 @@ function App() {
         )}
         <div
           ref={mainBlockRef}
-          className="hud-block hud-main-block"
+          className={`hud-block hud-main-block${mainBlockHidden ? ' main-block-hidden' : ''}`}
           style={{
             left: settings.mainBlockX >= 0 ? `${settings.mainBlockX}px` : '1vw',
             bottom: settings.mainBlockY >= 0 ? `${settings.mainBlockY}px` : 'var(--hud-bottom)',

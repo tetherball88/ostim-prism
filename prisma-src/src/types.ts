@@ -60,9 +60,12 @@ export interface ThreadStatus {
     maxSpeed: number;
 }
 
+export type ExcitementVisibilityMode = 0 | 1 | 2;
+
 export interface UISettings {
     enableGridMenu: boolean;
     enablePortraits: boolean;
+    excitementVisibilityMode: ExcitementVisibilityMode;
     gridColumns: number;
     gridRows: number;
     mainBlockX: number;
@@ -139,6 +142,7 @@ declare global {
         /** Injected by Skyrim/CEF – sends a JSON action string back to the game. */
         sendAction?: (data: string) => void;
         showMenu(menu: ActiveMenu): void;
+        setMainBlockHidden(hidden: boolean): void;
         setGameReady?: () => void;
         magelight?: {
             gamepad?: {

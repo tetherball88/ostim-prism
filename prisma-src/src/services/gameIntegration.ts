@@ -186,6 +186,10 @@ export function setupGameIntegration(store: StoreState) {
         }
     });
 
+    window.setMainBlockHidden = (hidden: boolean) => {
+        store.setMainBlockHidden(Boolean(hidden));
+    };
+
     window.setGameReady = () => {
         console.log("Game signaled it's ready");
         store.setGameReady();

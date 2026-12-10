@@ -70,6 +70,7 @@ private:
     bool hiddenByUser = false;
     bool hiddenByIdle = false;
     bool isCurrentlyVisible = false;
+    bool mainBlockHiddenInUI = false;
     std::atomic<int64_t> lastActivityTime{0};
     OStimDataProvider::KeyData cachedKeys{};
     bool hasCachedKeys = false;

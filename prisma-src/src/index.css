@@ -50,6 +50,18 @@ body {
     align-items: flex-end;
     gap: 1rem;
     z-index: 10;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+}
+
+.hud-main-block.main-block-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hud-main-block.main-block-hidden .block-layout-controls {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .hud-main-block::after {

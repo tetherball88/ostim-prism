@@ -39,13 +39,15 @@ export const ProgressBarContainer = () => {
             scale={settings.excitementBlockScale}
             placement="top-left"
             enablePortraits={settings.enablePortraits}
-            onChange={({ x, y, scale, enablePortraits }, commit) =>
+            excitementVisibilityMode={settings.excitementVisibilityMode}
+            onChange={({ x, y, scale, enablePortraits, excitementVisibilityMode }, commit) =>
               saveLayoutSettings(
                 {
                   ...(x !== undefined ? { excitementBlockX: x } : {}),
                   ...(y !== undefined ? { excitementBlockY: y } : {}),
                   ...(scale !== undefined ? { excitementBlockScale: scale } : {}),
                   ...(enablePortraits !== undefined ? { enablePortraits } : {}),
+                  ...(excitementVisibilityMode !== undefined ? { excitementVisibilityMode } : {}),
                 },
                 commit
               )

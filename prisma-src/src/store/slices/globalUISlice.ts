@@ -1,5 +1,5 @@
 // src/store/slices/globalUISlice.ts
-import { ActiveMenu, FocusedBlock, UISettings } from '../../types';
+import { ActiveMenu, ExcitementVisibilityMode, FocusedBlock, UISettings } from '../../types';
 import { StoreSlice } from '../types';
 import { alignmentFields, alignmentStepMap } from '../../alignmentConfig';
 import { isInGame } from '../../utils/isInGame';
@@ -10,6 +10,7 @@ function getInitialSettings(): UISettings {
     const defaults: UISettings = {
         enableGridMenu: true,
         enablePortraits: true,
+        excitementVisibilityMode: 0,
         gridColumns: 4,
         gridRows: 4,
         mainBlockX: -1,
@@ -37,11 +38,15 @@ export const createGlobalUISlice: StoreSlice<import('../types').GlobalUISlice> =
     focusBlock: 'menu',
     navigatingAt: 0,
     gameReady: false,
+    mainBlockHidden: false,
     settings: getInitialSettings(),
     updateSettings: (newSettings) => set((state) => {
+        const rawMode = Number(newSettings.excitementVisibilityMode ?? state.settings.excitementVisibilityMode);
+        const excitementVisibilityMode = (Number.isNaN(rawMode) ? 0 : Math.max(0, Math.min(2, Math.round(rawMode)))) as ExcitementVisibilityMode;
         const merged: UISettings = {
             ...state.settings,
             ...newSettings,
+            excitementVisibilityMode,
             gridColumns: Math.max(1, Math.min(12, Number(newSettings.gridColumns ?? state.settings.gridColumns) || 4)),
             gridRows: Math.max(1, Math.min(12, Number(newSettings.gridRows ?? state.settings.gridRows) || 4)),
             mainBlockScale: Math.max(30, Math.min(250, Number(newSettings.mainBlockScale ?? state.settings.mainBlockScale) || 100)),
@@ -64,6 +69,7 @@ export const createGlobalUISlice: StoreSlice<import('../types').GlobalUISlice> =
                 gridRows: settings.gridRows,
                 enableGridMenu: settings.enableGridMenu,
                 enablePortraits: settings.enablePortraits,
+                excitementVisibilityMode: settings.excitementVisibilityMode,
             };
             window.sendAction?.(JSON.stringify({
                 action: 'saveLayout',
@@ -244,5 +250,6 @@ export const createGlobalUISlice: StoreSlice<import('../types').GlobalUISlice> =
             }
         }
     },
+    setMainBlockHidden: (hidden: boolean) => set(() => ({ mainBlockHidden: hidden })),
     setGameReady: () => set(() => ({ gameReady: true })),
 });

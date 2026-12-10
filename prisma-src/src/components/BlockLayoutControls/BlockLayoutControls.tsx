@@ -1,4 +1,5 @@
 import { FC, useEffect, useRef, useState } from 'react';
+import { ExcitementVisibilityMode } from '../../types';
 import './BlockLayoutControls.styles.css';
 
 interface BlockLayoutControlsProps {
@@ -9,6 +10,7 @@ interface BlockLayoutControlsProps {
   gridColumns?: number;
   gridRows?: number;
   enablePortraits?: boolean;
+  excitementVisibilityMode?: ExcitementVisibilityMode;
   onChange: (
     update: {
       x?: number;
@@ -18,6 +20,7 @@ interface BlockLayoutControlsProps {
       gridColumns?: number;
       gridRows?: number;
       enablePortraits?: boolean;
+      excitementVisibilityMode?: ExcitementVisibilityMode;
     },
     commit: boolean
   ) => void;
@@ -37,6 +40,7 @@ export const BlockLayoutControls: FC<BlockLayoutControlsProps> = ({
   gridColumns,
   gridRows,
   enablePortraits,
+  excitementVisibilityMode,
   onChange,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -355,6 +359,39 @@ export const BlockLayoutControls: FC<BlockLayoutControlsProps> = ({
               {!enablePortraits && <line x1="2" y1="2" x2="14" y2="14" strokeWidth="1.8" />}
             </svg>
             <span>{enablePortraits ? 'Portraits' : 'No Portraits'}</span>
+          </button>
+        </div>
+      )}
+
+      {excitementVisibilityMode !== undefined && (
+        <div className="block-grid-controls">
+          <button
+            type="button"
+            className={`block-toggle-btn ${excitementVisibilityMode === 2 ? 'active strong' : excitementVisibilityMode === 1 ? 'active' : ''}`}
+            onClick={() => {
+              const nextMode = ((excitementVisibilityMode + 1) % 3) as ExcitementVisibilityMode;
+              onChange({ excitementVisibilityMode: nextMode }, true);
+            }}
+            title={
+              excitementVisibilityMode === 2
+                ? 'Always Visible: stays visible on both idle and Hide UI (click to cycle)'
+                : excitementVisibilityMode === 1
+                  ? 'Visible on Idle: stays visible when grid fades on idle, hides on Hide UI (click to cycle)'
+                  : 'Hide on Idle & Hide UI: hides with the main UI (click to cycle)'
+            }
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M1.5 8s2.5-4.25 6.5-4.25S14.5 8 14.5 8s-2.5 4.25-6.5 4.25S1.5 8 1.5 8Z" />
+              <circle cx="8" cy="8" r="2" fill={excitementVisibilityMode === 2 ? 'currentColor' : 'none'} />
+              {excitementVisibilityMode === 0 && <line x1="2" y1="2" x2="14" y2="14" strokeWidth="1.8" />}
+            </svg>
+            <span>
+              {excitementVisibilityMode === 2
+                ? 'Always Visible'
+                : excitementVisibilityMode === 1
+                  ? 'Visible on Idle'
+                  : 'Auto Hide'}
+            </span>
           </button>
         </div>
       )}

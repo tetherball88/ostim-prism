@@ -8,7 +8,7 @@ public:
     static Settings* GetSingleton();
 
     void Load();
-    void SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int exciteY, int exciteScale, int cols, int rows, bool enableGrid, bool enablePortraitsVal);
+    void SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int exciteY, int exciteScale, int cols, int rows, bool enableGrid, bool enablePortraitsVal, int excitementVisibilityModeVal);
 
     // Hotkeys
     std::vector<uint32_t> toggleFocusKeys;
@@ -17,6 +17,8 @@ public:
     // UI Behaviour
     int idleTimeoutSec = 30;
     bool enablePortraits = true;
+    // 0 = hide on both idle & Hide UI, 1 = visible on idle (hide on Hide UI), 2 = always visible (both idle & Hide UI)
+    int excitementVisibilityMode = 0;
     bool enableGridMenu = true;
     int gridColumns = 4;
     int gridRows = 4;

@@ -7553,6 +7553,7 @@
     const defaults = {
       enableGridMenu: true,
       enablePortraits: true,
+      excitementVisibilityMode: 0,
       gridColumns: 4,
       gridRows: 4,
       mainBlockX: -1,
@@ -7569,11 +7570,15 @@
     focusBlock: "menu",
     navigatingAt: 0,
     gameReady: false,
+    mainBlockHidden: false,
     settings: getInitialSettings(),
     updateSettings: (newSettings) => set((state) => {
+      const rawMode = Number(newSettings.excitementVisibilityMode ?? state.settings.excitementVisibilityMode);
+      const excitementVisibilityMode = Number.isNaN(rawMode) ? 0 : Math.max(0, Math.min(2, Math.round(rawMode)));
       const merged = {
         ...state.settings,
         ...newSettings,
+        excitementVisibilityMode,
         gridColumns: Math.max(1, Math.min(12, Number(newSettings.gridColumns ?? state.settings.gridColumns) || 4)),
         gridRows: Math.max(1, Math.min(12, Number(newSettings.gridRows ?? state.settings.gridRows) || 4)),
         mainBlockScale: Math.max(30, Math.min(250, Number(newSettings.mainBlockScale ?? state.settings.mainBlockScale) || 100)),
@@ -7596,7 +7601,8 @@
           gridColumns: settings.gridColumns,
           gridRows: settings.gridRows,
           enableGridMenu: settings.enableGridMenu,
-          enablePortraits: settings.enablePortraits
+          enablePortraits: settings.enablePortraits,
+          excitementVisibilityMode: settings.excitementVisibilityMode
         };
         (_a = window.sendAction) == null ? void 0 : _a.call(window, JSON.stringify({
           action: "saveLayout",
@@ -7765,6 +7771,7 @@
         }
       }
     },
+    setMainBlockHidden: (hidden) => set(() => ({ mainBlockHidden: hidden })),
     setGameReady: () => set(() => ({ gameReady: true }))
   });
   const mockUtilityOptions = [
@@ -8330,6 +8337,7 @@
     gridColumns,
     gridRows,
     enablePortraits,
+    excitementVisibilityMode,
     onChange
   }) => {
     const [isDragging, setIsDragging] = reactExports.useState(false);
@@ -8618,6 +8626,26 @@
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: enablePortraits ? "Portraits" : "No Portraits" })
               ]
             }
+          ) }),
+          excitementVisibilityMode !== void 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "block-grid-controls", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              className: `block-toggle-btn ${excitementVisibilityMode === 2 ? "active strong" : excitementVisibilityMode === 1 ? "active" : ""}`,
+              onClick: () => {
+                const nextMode = (excitementVisibilityMode + 1) % 3;
+                onChange({ excitementVisibilityMode: nextMode }, true);
+              },
+              title: excitementVisibilityMode === 2 ? "Always Visible: stays visible on both idle and Hide UI (click to cycle)" : excitementVisibilityMode === 1 ? "Visible on Idle: stays visible when grid fades on idle, hides on Hide UI (click to cycle)" : "Hide on Idle & Hide UI: hides with the main UI (click to cycle)",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("svg", { viewBox: "0 0 16 16", width: "12", height: "12", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M1.5 8s2.5-4.25 6.5-4.25S14.5 8 14.5 8s-2.5 4.25-6.5 4.25S1.5 8 1.5 8Z" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("circle", { cx: "8", cy: "8", r: "2", fill: excitementVisibilityMode === 2 ? "currentColor" : "none" }),
+                  excitementVisibilityMode === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("line", { x1: "2", y1: "2", x2: "14", y2: "14", strokeWidth: "1.8" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: excitementVisibilityMode === 2 ? "Always Visible" : excitementVisibilityMode === 1 ? "Visible on Idle" : "Auto Hide" })
+              ]
+            }
           ) })
         ]
       }
@@ -8655,12 +8683,14 @@
               scale: settings.excitementBlockScale,
               placement: "top-left",
               enablePortraits: settings.enablePortraits,
-              onChange: ({ x: x2, y: y2, scale, enablePortraits }, commit) => saveLayoutSettings(
+              excitementVisibilityMode: settings.excitementVisibilityMode,
+              onChange: ({ x: x2, y: y2, scale, enablePortraits, excitementVisibilityMode }, commit) => saveLayoutSettings(
                 {
                   ...x2 !== void 0 ? { excitementBlockX: x2 } : {},
                   ...y2 !== void 0 ? { excitementBlockY: y2 } : {},
                   ...scale !== void 0 ? { excitementBlockScale: scale } : {},
-                  ...enablePortraits !== void 0 ? { enablePortraits } : {}
+                  ...enablePortraits !== void 0 ? { enablePortraits } : {},
+                  ...excitementVisibilityMode !== void 0 ? { excitementVisibilityMode } : {}
                 },
                 commit
               )
@@ -9954,6 +9984,7 @@
     const updateActiveMenu = useOStimStore((state) => state.updateActiveMenu);
     const activeMenu = useOStimStore((state) => state.activeMenu);
     const focusBlock = useOStimStore((state) => state.focusBlock);
+    const mainBlockHidden = useOStimStore((state) => state.mainBlockHidden);
     const settings = useOStimStore((state) => state.settings);
     useOStimStore((state) => state.updateSettings);
     const saveLayoutSettings = useOStimStore((state) => state.saveLayoutSettings);
@@ -9973,7 +10004,7 @@
         "div",
         {
           ref: mainBlockRef,
-          className: "hud-block hud-main-block",
+          className: `hud-block hud-main-block${mainBlockHidden ? " main-block-hidden" : ""}`,
           style: {
             left: settings.mainBlockX >= 0 ? `${settings.mainBlockX}px` : "1vw",
             bottom: settings.mainBlockY >= 0 ? `${settings.mainBlockY}px` : "var(--hud-bottom)",
@@ -10355,6 +10386,9 @@
         clearHoldState();
       }
     });
+    window.setMainBlockHidden = (hidden) => {
+      store2.setMainBlockHidden(Boolean(hidden));
+    };
     window.setGameReady = () => {
       console.log("Game signaled it's ready");
       store2.setGameReady();

@@ -60,6 +60,10 @@ void Settings::Load() {
 
     enablePortraits = GetPrivateProfileIntA("UIBehaviour", "EnablePortraits", 1, iniPath.string().c_str()) != 0;
 
+    excitementVisibilityMode = GetPrivateProfileIntA("UIBehaviour", "ExcitementVisibilityMode", 0, iniPath.string().c_str());
+    if (excitementVisibilityMode < 0) excitementVisibilityMode = 0;
+    if (excitementVisibilityMode > 2) excitementVisibilityMode = 2;
+
     enableGridMenu = GetPrivateProfileIntA("UIBehaviour", "EnableGridMenu", 1, iniPath.string().c_str()) != 0;
 
     gridColumns = GetPrivateProfileIntA("UIBehaviour", "GridColumns", 4, iniPath.string().c_str());
@@ -117,7 +121,7 @@ void Settings::Load() {
     SKSE::log::info("Tracked menus: {}", trackedMenus.size());
 }
 
-void Settings::SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int exciteY, int exciteScale, int cols, int rows, bool enableGrid, bool enablePortraitsVal) {
+void Settings::SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int exciteY, int exciteScale, int cols, int rows, bool enableGrid, bool enablePortraitsVal, int excitementVisibilityModeVal) {
     mainBlockX = mainX;
     mainBlockY = mainY;
     mainBlockScale = std::max(30, std::min(250, mainScale));
@@ -128,6 +132,7 @@ void Settings::SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int 
     gridRows = std::max(1, std::min(12, rows));
     enableGridMenu = enableGrid;
     enablePortraits = enablePortraitsVal;
+    excitementVisibilityMode = std::max(0, std::min(2, excitementVisibilityModeVal));
 
     std::filesystem::path iniPath = std::filesystem::current_path() / "Data/SKSE/Plugins/OStimPrism.ini";
     const std::string iniStr = iniPath.string();
@@ -142,7 +147,8 @@ void Settings::SaveLayout(int mainX, int mainY, int mainScale, int exciteX, int 
     WritePrivateProfileStringA("UIBehaviour", "GridRows", std::to_string(gridRows).c_str(), iniStr.c_str());
     WritePrivateProfileStringA("UIBehaviour", "EnableGridMenu", enableGridMenu ? "1" : "0", iniStr.c_str());
     WritePrivateProfileStringA("UIBehaviour", "EnablePortraits", enablePortraits ? "1" : "0", iniStr.c_str());
+    WritePrivateProfileStringA("UIBehaviour", "ExcitementVisibilityMode", std::to_string(excitementVisibilityMode).c_str(), iniStr.c_str());
 
-    SKSE::log::info("Saved UI layout to {}: Main=({}, {}, {}%), Excitement=({}, {}, {}%), Grid=({}x{}, enabled={}), Portraits={}",
-        iniStr, mainBlockX, mainBlockY, mainBlockScale, excitementBlockX, excitementBlockY, excitementBlockScale, gridColumns, gridRows, enableGridMenu, enablePortraits);
+    SKSE::log::info("Saved UI layout to {}: Main=({}, {}, {}%), Excitement=({}, {}, {}%), Grid=({}x{}, enabled={}), Portraits={}, ExcitementVisibilityMode={}",
+        iniStr, mainBlockX, mainBlockY, mainBlockScale, excitementBlockX, excitementBlockY, excitementBlockScale, gridColumns, gridRows, enableGridMenu, enablePortraits, excitementVisibilityMode);
 }

@@ -371,6 +371,13 @@
     border-color: var(--amber);
     color: #fff;
 }
+
+.block-toggle-btn.active.strong {
+    background: rgba(200, 168, 75, 0.36);
+    border-color: var(--amber-light);
+    box-shadow: 0 0 6px var(--amber-dim);
+    color: #fff;
+}
 .progress-bar-container {
     position: fixed;
     bottom: 20px;
@@ -1078,6 +1085,18 @@ body {
     align-items: flex-end;
     gap: 1rem;
     z-index: 10;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+}
+
+.hud-main-block.main-block-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hud-main-block.main-block-hidden .block-layout-controls {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .hud-main-block::after {

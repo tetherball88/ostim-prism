@@ -96,12 +96,14 @@ export interface GlobalUISlice {
     focusBlock: FocusedBlock;
     navigatingAt: number;
     gameReady: boolean;
+    mainBlockHidden: boolean;
     settings: UISettings;
     updateSettings: (settings: Partial<UISettings>) => void;
     saveLayoutSettings: (settings: Partial<UISettings>, commit?: boolean) => void;
     updateActiveMenu: (menu: ActiveMenu) => void;
     setFocusBlock: (block: FocusedBlock) => void;
     handleControlInput: (control: string) => void;
+    setMainBlockHidden: (hidden: boolean) => void;
     setGameReady: () => void;
 }
 

@@ -9665,13 +9665,41 @@
       const GAMEPAD_KEY_SUPPRESS_MS = 250;
       const GAMEPAD_REPEAT_DELAY_MS = 450;
       const GAMEPAD_REPEAT_INTERVAL_MS = 115;
+      const KEY_REPEAT_DELAY_MS = 450;
+      const KEY_REPEAT_INTERVAL_MS = 115;
       let lastGamepadActionAt = -Infinity;
       let gamepadHeldAction = null;
       let gamepadHeldControl = null;
       let gamepadHeldSince = 0;
       let lastGamepadRepeatAt = 0;
+      let heldKeyControl = null;
+      let heldKeySince = 0;
+      let lastKeyRepeatAt = 0;
+      const resetHeldKey = () => {
+        heldKeyControl = null;
+        heldKeySince = 0;
+        lastKeyRepeatAt = 0;
+      };
+      const canControlHoldRepeat = (controlStr) => {
+        const state = useOStimStore.getState();
+        if (state.focusBlock === "buttons") {
+          return controlStr === "up" || controlStr === "down";
+        }
+        if (state.activeMenu === "alignMenu") {
+          return controlStr === "left" || controlStr === "right";
+        }
+        if (state.activeMenu === "searchMenu") {
+          return controlStr === "up" || controlStr === "down";
+        }
+        if (state.activeMenu === "navigation" || state.activeMenu === "utilityOptions") {
+          if (state.settings.enableGridMenu) {
+            return controlStr === "up" || controlStr === "down" || controlStr === "left" || controlStr === "right";
+          }
+          return controlStr === "up" || controlStr === "down";
+        }
+        return false;
+      };
       const handleKeyDown = (e) => {
-        var _a2;
         if (document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains("block-scale-input")) {
           return;
         }
@@ -9695,8 +9723,27 @@
           if (keyCode === 27 || keyCode === 9 || activeMenu === "alignMenu" && (controlStr === "up" || controlStr === "down")) {
             e.preventDefault();
           }
+          const now = performance.now();
           if (!e.repeat) {
-            (_a2 = window.handleControlStart) == null ? void 0 : _a2.call(window, controlStr);
+            const initialFocusBlock = useOStimStore.getState().focusBlock;
+            const allowHold = canControlHoldRepeat(controlStr);
+            const executed = window.handleControl(controlStr, false);
+            if (executed && allowHold && useOStimStore.getState().focusBlock === initialFocusBlock) {
+              heldKeyControl = controlStr;
+              heldKeySince = now;
+              lastKeyRepeatAt = 0;
+            } else {
+              resetHeldKey();
+            }
+          } else if (heldKeyControl === controlStr && canControlHoldRepeat(controlStr)) {
+            if (now - heldKeySince >= KEY_REPEAT_DELAY_MS && now - lastKeyRepeatAt >= KEY_REPEAT_INTERVAL_MS) {
+              lastKeyRepeatAt = now;
+              const prevFocusBlock = useOStimStore.getState().focusBlock;
+              window.handleControl(controlStr, true);
+              if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
+                resetHeldKey();
+              }
+            }
           }
         }
       };
@@ -9706,6 +9753,7 @@
         const isSearchInput = document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains("search-input");
         const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
         if (controlStr) {
+          resetHeldKey();
           (_a2 = window.handleControlEnd) == null ? void 0 : _a2.call(window);
         }
       };
@@ -9761,6 +9809,7 @@
         if (ev.phase === "press" || ev.phase === "repeat") {
           const now = performance.now();
           lastGamepadActionAt = now;
+          resetHeldKey();
           (_c = window.handleControlEnd) == null ? void 0 : _c.call(window);
           const skseCode = gamepadControlToSkseKeyCode[ev.control] ?? 0;
           if (ev.phase === "press" && skseCode && dispatchHotkeyAction(skseCode, true)) {
@@ -9821,11 +9870,13 @@
       });
       window.addEventListener("keydown", handleKeyDown);
       window.addEventListener("keyup", handleKeyUp);
+      window.addEventListener("blur", resetHeldKey);
       window.addEventListener("wheel", handleWheel, { passive: false });
       return () => {
         disposeGamepad == null ? void 0 : disposeGamepad();
         window.removeEventListener("keydown", handleKeyDown);
         window.removeEventListener("keyup", handleKeyUp);
+        window.removeEventListener("blur", resetHeldKey);
         window.removeEventListener("wheel", handleWheel);
       };
     }, []);
@@ -10251,15 +10302,17 @@
     };
     const SAME_CONTROL_DEBOUNCE_MS = 150;
     const CROSS_DIR_DEBOUNCE_MS = 60;
-    const HOLD_INITIAL_DELAY_MS = 450;
-    const HOLD_REPEAT_INTERVAL_MS = 115;
     const lastExecutedAt = {};
     let lastAnyDirectionalDiscreteAt = -Infinity;
+    let repeatSuppressedForControl = null;
     window.handleControl = (control, isRepeat = false) => {
       const lower = control.toLowerCase();
       if (lower === "wheelup" || lower === "wheeldown") {
         store2.handleControlInput(control);
         return true;
+      }
+      if (isRepeat && repeatSuppressedForControl === lower) {
+        return false;
       }
       const now = performance.now();
       const isDirectional = lower === "up" || lower === "down" || lower === "left" || lower === "right";
@@ -10273,87 +10326,33 @@
           return false;
         }
       }
+      if (!isRepeat) {
+        repeatSuppressedForControl = null;
+      }
       lastExecutedAt[lower] = now;
       if (!isRepeat && isDirectional) {
         lastAnyDirectionalDiscreteAt = now;
       }
+      const prevFocusBlock = useOStimStore.getState().focusBlock;
       store2.handleControlInput(control);
+      if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
+        repeatSuppressedForControl = lower;
+      }
       return true;
     };
-    let repeatTimer = null;
-    let repeatInterval = null;
-    let activeHoldControl = null;
-    const stopRepeat = () => {
-      if (repeatTimer) {
-        clearTimeout(repeatTimer);
-        repeatTimer = null;
-      }
-      if (repeatInterval) {
-        clearInterval(repeatInterval);
-        repeatInterval = null;
-      }
-      activeHoldControl = null;
+    const clearHoldState = () => {
+      repeatSuppressedForControl = null;
     };
     window.handleControlStart = (control) => {
-      const recentStore = useOStimStore.getState();
-      const lowerCaseControl = control.toLowerCase();
-      let shouldListenToHold = false;
-      if (recentStore.focusBlock === "buttons") {
-        shouldListenToHold = lowerCaseControl === "up" || lowerCaseControl === "down";
-      } else if (recentStore.focusBlock === "menu") {
-        if (recentStore.activeMenu === "alignMenu") {
-          shouldListenToHold = lowerCaseControl === "left" || lowerCaseControl === "right";
-        }
-        if (recentStore.activeMenu === "searchMenu") {
-          shouldListenToHold = lowerCaseControl === "up" || lowerCaseControl === "down";
-        }
-        if (recentStore.activeMenu === "navigation" || recentStore.activeMenu === "utilityOptions") {
-          if (recentStore.settings.enableGridMenu) {
-            shouldListenToHold = lowerCaseControl === "up" || lowerCaseControl === "down" || lowerCaseControl === "left" || lowerCaseControl === "right";
-          } else {
-            shouldListenToHold = lowerCaseControl === "up" || lowerCaseControl === "down";
-          }
-        }
-      }
-      if (shouldListenToHold) {
-        if (activeHoldControl === lowerCaseControl) {
-          return;
-        }
-        stopRepeat();
-        const initialFocusBlock = recentStore.focusBlock;
-        const executed = window.handleControl(control, false);
-        if (!executed) {
-          return;
-        }
-        activeHoldControl = lowerCaseControl;
-        if (useOStimStore.getState().focusBlock !== initialFocusBlock) {
-          activeHoldControl = null;
-          return;
-        }
-        repeatTimer = setTimeout(() => {
-          repeatInterval = setInterval(() => {
-            if (activeHoldControl !== lowerCaseControl) {
-              return;
-            }
-            const prevFocusBlock = useOStimStore.getState().focusBlock;
-            window.handleControl(control, true);
-            if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
-              stopRepeat();
-            }
-          }, HOLD_REPEAT_INTERVAL_MS);
-        }, HOLD_INITIAL_DELAY_MS);
-      } else {
-        stopRepeat();
-        window.handleControl(control, false);
-      }
+      window.handleControl(control, false);
     };
     window.handleControlEnd = () => {
-      stopRepeat();
+      clearHoldState();
     };
-    window.addEventListener("blur", stopRepeat);
+    window.addEventListener("blur", clearHoldState);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        stopRepeat();
+        clearHoldState();
       }
     });
     window.setGameReady = () => {

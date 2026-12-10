@@ -327,6 +327,8 @@ void PrismaUIManager::ResetFocusedInputState() {
 void PrismaUIManager::EndUnfocusedHold() {
     if (activeUnfocusedHoldKey != 0) {
         activeUnfocusedHoldKey = 0;
+        nextUnfocusedRepeatSecs = 0.0f;
+        lastUnfocusedHeldSecs = 0.0f;
         if (IsViewValid()) {
             magelight->InvokeJS(view, "handleControlEnd()");
         }
@@ -825,29 +827,45 @@ RE::BSEventNotifyControl PrismaUIManager::ProcessEvent(RE::InputEvent* const* a_
                 }
             }
 
-            // Directional/Yes keys: use handleControlStart/End for hold-to-repeat
+            // Directional/Yes keys: event-driven hold-to-repeat via ButtonEvent::IsHeld()
+            // so a missed key-up can never leave a runaway JS timer active.
             const char* controlStr = nullptr;
+            bool isDirectional = false;
+            OstimNG_API::Thread::Controls directControl{};
+            bool hasDirectControl = false;
+
             if (key == (uint32_t)cachedKeys.keyUp) {
                 controlStr = "up";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Up);
+                isDirectional = true;
+                directControl = OstimNG_API::Thread::Controls::Up;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyDown) {
                 controlStr = "down";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Down);
+                isDirectional = true;
+                directControl = OstimNG_API::Thread::Controls::Down;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyLeft) {
                 controlStr = "left";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Left);
+                isDirectional = true;
+                directControl = OstimNG_API::Thread::Controls::Left;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyRight) {
                 controlStr = "right";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Right);
+                isDirectional = true;
+                directControl = OstimNG_API::Thread::Controls::Right;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyYes) {
                 controlStr = "yes";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Yes);
+                directControl = OstimNG_API::Thread::Controls::Yes;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyToggle) {
                 controlStr = "toggle";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::Toggle);
+                directControl = OstimNG_API::Thread::Controls::Toggle;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyEnd) {
                 controlStr = "no";
-                if (button->IsDown()) NoteDirectControl(OstimNG_API::Thread::Controls::No);
+                directControl = OstimNG_API::Thread::Controls::No;
+                hasDirectControl = true;
             } else if (key == (uint32_t)cachedKeys.keyHideUI) {
                 if (button->IsDown()) {
                     NoteDirectControl(OstimNG_API::Thread::Controls::KEY_HIDE);
@@ -875,15 +893,50 @@ RE::BSEventNotifyControl PrismaUIManager::ProcessEvent(RE::InputEvent* const* a_
 
             if (controlStr) {
                 if (button->IsDown()) {
-                    const bool canHold = (key >= 266 && key <= 281) || IsScanCodePhysicallyDown(key);
-                    if (canHold) {
+                    if (hasDirectControl) {
+                        NoteDirectControl(directControl);
+                    }
+                    if (isDirectional) {
                         activeUnfocusedHoldKey = key;
-                        std::string script = "handleControlStart('" + std::string(controlStr) + "')";
-                        magelight->InvokeJS(view, script.c_str());
+                        nextUnfocusedRepeatSecs = kUnfocusedRepeatDelaySecs;
+                        lastUnfocusedHeldSecs = 0.0f;
                     } else {
                         EndUnfocusedHold();
-                        std::string script = "handleControl('" + std::string(controlStr) + "', false)";
-                        magelight->InvokeJS(view, script.c_str());
+                    }
+                    std::string script = "handleControl('" + std::string(controlStr) + "', false)";
+                    magelight->InvokeJS(view, script.c_str());
+                } else if (button->IsHeld() && isDirectional) {
+                    const float heldSecs = button->HeldDuration();
+                    if (activeUnfocusedHoldKey != key) {
+                        // Also handles when an earlier sink (e.g. OStim EventListener) consumed IsDown():
+                        // pick up hold-to-repeat seamlessly once held past the initial delay.
+                        if (heldSecs >= kUnfocusedRepeatDelaySecs) {
+                            activeUnfocusedHoldKey = key;
+                            nextUnfocusedRepeatSecs = heldSecs + kUnfocusedRepeatIntervalSecs;
+                            lastUnfocusedHeldSecs = heldSecs;
+                            ResetIdleTimer();
+                            if (hasDirectControl) {
+                                NoteDirectControl(directControl);
+                            }
+                            std::string script = "handleControl('" + std::string(controlStr) + "', true)";
+                            magelight->InvokeJS(view, script.c_str());
+                        }
+                    } else {
+                        if (heldSecs < lastUnfocusedHeldSecs) {
+                            nextUnfocusedRepeatSecs = kUnfocusedRepeatDelaySecs;
+                        }
+                        lastUnfocusedHeldSecs = heldSecs;
+                        if (heldSecs >= nextUnfocusedRepeatSecs) {
+                            while (nextUnfocusedRepeatSecs <= heldSecs) {
+                                nextUnfocusedRepeatSecs += kUnfocusedRepeatIntervalSecs;
+                            }
+                            ResetIdleTimer();
+                            if (hasDirectControl) {
+                                NoteDirectControl(directControl);
+                            }
+                            std::string script = "handleControl('" + std::string(controlStr) + "', true)";
+                            magelight->InvokeJS(view, script.c_str());
+                        }
                     }
                 } else if (!button->IsPressed()) {
                     if (activeUnfocusedHoldKey == key) {
@@ -1021,6 +1074,8 @@ void PrismaUIManager::Hide() {
     hiddenByIdle = false;
     lastActivityTime.store(0);
     activeUnfocusedHoldKey = 0;
+    nextUnfocusedRepeatSecs = 0.0f;
+    lastUnfocusedHeldSecs = 0.0f;
     ResetFocusedInputState();
 
     if (IsViewValid()) {

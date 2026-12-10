@@ -86,6 +86,10 @@ private:
     int64_t lastXInputProbeMs = 0;
     int activeXInputSlot = -1;
     uint32_t activeUnfocusedHoldKey = 0;
+    float nextUnfocusedRepeatSecs = 0.0f;
+    float lastUnfocusedHeldSecs = 0.0f;
+    static constexpr float kUnfocusedRepeatDelaySecs = 0.45f;
+    static constexpr float kUnfocusedRepeatIntervalSecs = 0.115f;
     std::array<std::string, 4> lastControlButtonIconPaths{};
 
     void NoteDirectControl(OstimNG_API::Thread::Controls control);

@@ -112,17 +112,20 @@ export function setupGameIntegration(store: StoreState) {
 
     const SAME_CONTROL_DEBOUNCE_MS = 150;
     const CROSS_DIR_DEBOUNCE_MS = 60;
-    const HOLD_INITIAL_DELAY_MS = 450;
-    const HOLD_REPEAT_INTERVAL_MS = 115;
 
     const lastExecutedAt: Record<string, number> = {};
     let lastAnyDirectionalDiscreteAt = -Infinity;
+    let repeatSuppressedForControl: string | null = null;
 
     window.handleControl = (control: string, isRepeat = false): boolean => {
         const lower = control.toLowerCase();
         if (lower === 'wheelup' || lower === 'wheeldown') {
             store.handleControlInput(control);
             return true;
+        }
+
+        if (isRepeat && repeatSuppressedForControl === lower) {
+            return false;
         }
 
         const now = performance.now();
@@ -145,97 +148,41 @@ export function setupGameIntegration(store: StoreState) {
             }
         }
 
+        if (!isRepeat) {
+            repeatSuppressedForControl = null;
+        }
+
         lastExecutedAt[lower] = now;
         if (!isRepeat && isDirectional) {
             lastAnyDirectionalDiscreteAt = now;
         }
+
+        const prevFocusBlock = useOStimStore.getState().focusBlock;
         store.handleControlInput(control);
+        if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
+            repeatSuppressedForControl = lower;
+        }
         return true;
     };
 
-    let repeatTimer: ReturnType<typeof setTimeout> | null = null;
-    let repeatInterval: ReturnType<typeof setInterval> | null = null;
-    let activeHoldControl: string | null = null;
-
-    const stopRepeat = () => {
-        if (repeatTimer) {
-            clearTimeout(repeatTimer);
-            repeatTimer = null;
-        }
-        if (repeatInterval) {
-            clearInterval(repeatInterval);
-            repeatInterval = null;
-        }
-        activeHoldControl = null;
+    const clearHoldState = () => {
+        repeatSuppressedForControl = null;
     };
 
+    // Compatibility shims: hold-to-repeat is now event-driven (native key repeat / Skyrim ButtonEvent::IsHeld)
+    // so a missed key-up can never leave a runaway JS interval active.
     window.handleControlStart = (control: string) => {
-        const recentStore = useOStimStore.getState()
-        const lowerCaseControl = control.toLowerCase();
-        let shouldListenToHold = false;
-        if(recentStore.focusBlock === 'buttons') {
-            shouldListenToHold = lowerCaseControl === 'up' || lowerCaseControl === 'down';
-        } else if(recentStore.focusBlock === 'menu') {
-            if(recentStore.activeMenu === 'alignMenu') {
-                shouldListenToHold = lowerCaseControl === 'left' || lowerCaseControl === 'right';
-            }
-
-            if(recentStore.activeMenu === 'searchMenu') {
-                shouldListenToHold = lowerCaseControl === 'up' || lowerCaseControl === 'down';
-            }
-
-            if(recentStore.activeMenu === 'navigation' || recentStore.activeMenu === 'utilityOptions') {
-                if (recentStore.settings.enableGridMenu) {
-                    shouldListenToHold = lowerCaseControl === 'up' || lowerCaseControl === 'down' || lowerCaseControl === 'left' || lowerCaseControl === 'right';
-                } else {
-                    shouldListenToHold = lowerCaseControl === 'up' || lowerCaseControl === 'down';
-                }
-            }
-        }
-        if (shouldListenToHold) {
-            // Ignore duplicate key-start events while the same hold is already active.
-            if (activeHoldControl === lowerCaseControl) {
-                return;
-            }
-
-            stopRepeat();
-            const initialFocusBlock = recentStore.focusBlock;
-            const executed = window.handleControl(control, false);
-            if (!executed) {
-                return;
-            }
-            activeHoldControl = lowerCaseControl;
-            if (useOStimStore.getState().focusBlock !== initialFocusBlock) {
-                activeHoldControl = null;
-                return;
-            }
-            repeatTimer = setTimeout(() => {
-                repeatInterval = setInterval(() => {
-                    if (activeHoldControl !== lowerCaseControl) {
-                        return;
-                    }
-                    const prevFocusBlock = useOStimStore.getState().focusBlock;
-                    window.handleControl(control, true);
-                    if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
-                        stopRepeat();
-                    }
-                }, HOLD_REPEAT_INTERVAL_MS);
-            }, HOLD_INITIAL_DELAY_MS);
-        } else {
-            stopRepeat();
-            window.handleControl(control, false);
-        }
+        window.handleControl(control, false);
     };
 
     window.handleControlEnd = () => {
-        stopRepeat();
+        clearHoldState();
     };
 
-    // Defensive cleanup in case key-up is missed while focus/visibility changes.
-    window.addEventListener('blur', stopRepeat);
+    window.addEventListener('blur', clearHoldState);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            stopRepeat();
+            clearHoldState();
         }
     });
 

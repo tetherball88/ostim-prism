@@ -96,12 +96,44 @@ export const useControls = () => {
     const GAMEPAD_KEY_SUPPRESS_MS = 250;
     const GAMEPAD_REPEAT_DELAY_MS = 450;
     const GAMEPAD_REPEAT_INTERVAL_MS = 115;
+    const KEY_REPEAT_DELAY_MS = 450;
+    const KEY_REPEAT_INTERVAL_MS = 115;
 
     let lastGamepadActionAt = -Infinity;
     let gamepadHeldAction: string | null = null;
     let gamepadHeldControl: string | null = null;
     let gamepadHeldSince = 0;
     let lastGamepadRepeatAt = 0;
+
+    let heldKeyControl: string | null = null;
+    let heldKeySince = 0;
+    let lastKeyRepeatAt = 0;
+
+    const resetHeldKey = () => {
+      heldKeyControl = null;
+      heldKeySince = 0;
+      lastKeyRepeatAt = 0;
+    };
+
+    const canControlHoldRepeat = (controlStr: string): boolean => {
+      const state = useOStimStore.getState();
+      if (state.focusBlock === 'buttons') {
+        return controlStr === 'up' || controlStr === 'down';
+      }
+      if (state.activeMenu === 'alignMenu') {
+        return controlStr === 'left' || controlStr === 'right';
+      }
+      if (state.activeMenu === 'searchMenu') {
+        return controlStr === 'up' || controlStr === 'down';
+      }
+      if (state.activeMenu === 'navigation' || state.activeMenu === 'utilityOptions') {
+        if (state.settings.enableGridMenu) {
+          return controlStr === 'up' || controlStr === 'down' || controlStr === 'left' || controlStr === 'right';
+        }
+        return controlStr === 'up' || controlStr === 'down';
+      }
+      return false;
+    };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains('block-scale-input')) {
@@ -153,8 +185,27 @@ export const useControls = () => {
         ) {
           e.preventDefault();
         }
+        const now = performance.now();
         if (!e.repeat) {
-          window.handleControlStart?.(controlStr);
+          const initialFocusBlock = useOStimStore.getState().focusBlock;
+          const allowHold = canControlHoldRepeat(controlStr);
+          const executed = window.handleControl(controlStr, false);
+          if (executed && allowHold && useOStimStore.getState().focusBlock === initialFocusBlock) {
+            heldKeyControl = controlStr;
+            heldKeySince = now;
+            lastKeyRepeatAt = 0;
+          } else {
+            resetHeldKey();
+          }
+        } else if (heldKeyControl === controlStr && canControlHoldRepeat(controlStr)) {
+          if ((now - heldKeySince) >= KEY_REPEAT_DELAY_MS && (now - lastKeyRepeatAt) >= KEY_REPEAT_INTERVAL_MS) {
+            lastKeyRepeatAt = now;
+            const prevFocusBlock = useOStimStore.getState().focusBlock;
+            window.handleControl(controlStr, true);
+            if (useOStimStore.getState().focusBlock !== prevFocusBlock) {
+              resetHeldKey();
+            }
+          }
         }
       }
     };
@@ -167,6 +218,7 @@ export const useControls = () => {
         document.activeElement.classList.contains('search-input');
       const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
       if (controlStr) {
+        resetHeldKey();
         window.handleControlEnd?.();
       }
     };
@@ -223,6 +275,7 @@ export const useControls = () => {
       if (ev.phase === 'press' || ev.phase === 'repeat') {
         const now = performance.now();
         lastGamepadActionAt = now;
+        resetHeldKey();
         window.handleControlEnd?.();
 
         const skseCode = gamepadControlToSkseKeyCode[ev.control] ?? 0;
@@ -275,11 +328,13 @@ export const useControls = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', resetHeldKey);
     window.addEventListener('wheel', handleWheel, { passive: false });
     return () => {
       disposeGamepad?.();
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', resetHeldKey);
       window.removeEventListener('wheel', handleWheel);
     };
   }, []);

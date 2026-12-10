@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.3.0
+
+### Added
+
+- **3-Way Excitement Bars Visibility Toggle** — Added a quick toggle button on the excitement bars' hover toolbar (and `ExcitementVisibilityMode` in `OStimPrism.ini`) to control excitement bars & portraits independently from the main navigation grid:
+  - **Auto Hide** (`0`, default) — Hides with the main UI on both idle timeout and the Hide UI hotkey.
+  - **Visible on Idle** (`1`) — Excitement bars & portraits stay visible and updating while the navigation grid fades out on idle; the Hide UI hotkey still hides everything.
+  - **Always Visible** (`2`) — Excitement bars & portraits stay visible on both idle fade-out and the Hide UI hotkey (while tracked game menus and scene end still hide the HUD cleanly).
+
+### Fixed
+
+- **Runaway Navigation Cursor Jumping to the End** — Replaced the JavaScript `setTimeout`/`setInterval` hold-to-repeat timer with event-driven repeats (`RE::ButtonEvent::IsHeld()` in Game Mode and native `keydown` repeat events in Focus Mode), preventing missed key-up or button-release events from sending the navigation cursor all the way to the end of the menu.
+
+---
+
 ## v2.2.1
 
 ### Fixed

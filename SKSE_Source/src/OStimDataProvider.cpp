@@ -26,7 +26,7 @@ namespace {
 }
 
 void OStimDataProvider::Initialize() {
-    ostimAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 3, 0));
+    ostimAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 4, 0));
 
     if (ostimAPI) {
         SKSE::log::info("OStim Thread API connected successfully");
@@ -344,6 +344,25 @@ void OStimDataProvider::SetActorAdditionalProgress(RE::FormID actorID, float pro
     } else {
         additionalProgressMap[actorID] = progress;
     }
+}
+
+void OStimDataProvider::ClearAdditionalProgress() {
+    std::lock_guard<std::mutex> lock(mapMutex);
+    additionalProgressMap.clear();
+}
+
+std::vector<RE::FormID> OStimDataProvider::GetNonFemaleActorFormIDs(uint32_t threadID) {
+    std::vector<RE::FormID> result;
+    if (!ostimAPI) return result;
+    constexpr uint32_t MAX_ACTORS = 10;
+    OstimNG_API::Thread::ActorData buffer[MAX_ACTORS];
+    uint32_t count = ostimAPI->GetActors(threadID, buffer, MAX_ACTORS);
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!buffer[i].isFemale && buffer[i].formID != 0) {
+            result.push_back(buffer[i].formID);
+        }
+    }
+    return result;
 }
 
 int OStimDataProvider::GetActorIndexByFormID(uint32_t threadID, RE::FormID actorFormID) {

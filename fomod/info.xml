@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fomod>
+    <Name>OStim Prism</Name>
+    <Author>tetherball88</Author>
+    <Version>2.4.0</Version>
+    <Website>https://github.com/tetherball88/OStim-Prism</Website>
+    <Description>Modern Magelight UI interface for OStim Standalone. Pure SKSE plugin with optional mid-save upgrade bridge for users updating from v2.3.0 or older.</Description>
+</fomod>

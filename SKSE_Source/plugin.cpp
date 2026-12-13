@@ -3,6 +3,7 @@
 #include <spdlog/spdlog.h>
 
 #include "PCH.h"
+#include "src/AddonCompat.h"
 #include "src/OstimNG-API-Thread.h"
 #include "src/OStimDataProvider.h"
 #include "src/PortraitManager.h"
@@ -72,6 +73,8 @@ SKSEPluginLoad(const LoadInterface* skse) {
                 switch (message->type) {
                     case SKSE::MessagingInterface::kPreLoadGame:
                         SKSE::log::info("PreLoadGame...");
+                        AddonCompat::GetSingleton()->OnPreLoadGame();
+                        OStimDataProvider::GetSingleton()->ClearAdditionalProgress();
                         PrismaUIManager::GetSingleton()->Hide();
                         PortraitManager::GetSingleton()->OnGameLoad();
                         break;
@@ -79,7 +82,9 @@ SKSEPluginLoad(const LoadInterface* skse) {
                     case SKSE::MessagingInterface::kPostLoadGame:
                     case SKSE::MessagingInterface::kNewGame:
                         SKSE::log::info("New game/Load...");
+                        OStimDataProvider::GetSingleton()->ClearAdditionalProgress();
                         PortraitManager::GetSingleton()->OnGameLoad();
+                        AddonCompat::GetSingleton()->OnGameLoaded();
                         break;
 
                     case SKSE::MessagingInterface::kDataLoaded: {
@@ -88,14 +93,15 @@ SKSEPluginLoad(const LoadInterface* skse) {
                         // Load settings
                         Settings::GetSingleton()->Load();
 
-                        // Initialize OStim data provider, Magelight UI manager, and optional Phantasm portraits
+                        // Initialize OStim data provider, Magelight UI manager, optional Phantasm portraits, and add-on compat
                         OStimDataProvider::GetSingleton()->Initialize();
+                        AddonCompat::GetSingleton()->Initialize();
 
                         PrismaUIManager::GetSingleton()->Initialize();
                         PortraitManager::GetSingleton()->Initialize();
 
                         // Register event callback with OStim Thread API
-                        auto threadAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 3, 0));
+                        auto threadAPI = OstimNG_API::Thread::GetAPI("OStim Prism", REL::Version(2, 4, 0));
                         if (threadAPI) {
                             threadAPI->RegisterEventCallback(PrismaUIManager::OnThreadEvent, nullptr);
                             

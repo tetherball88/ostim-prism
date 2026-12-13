@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+    <moduleName>OStim Prism</moduleName>
+    <requiredInstallFiles>
+        <folder source="Magelight" destination="Magelight" />
+        <folder source="SKSE" destination="SKSE" />
+        <folder source="Scripts" destination="Scripts" />
+    </requiredInstallFiles>
+    <installSteps order="Explicit">
+        <installStep name="Installation Type">
+            <optionalFileGroups order="Explicit">
+                <group name="ESP Compatibility Option" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Standard Install (No ESP — Recommended)">
+                            <description>Pure SKSE + Magelight UI installation with no ESP plugin and no baked Papyrus quest scripts. All OStim, OEndurance, and OCum HUD bar integration runs natively in OStimPrism.dll with zero save footprint, making it completely safe to add or remove mid-playthrough. Choose this for new installs or new playthroughs.</description>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Recommended" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="TT_OStimPrism.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Optional" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Mid-Save Upgrade Bridge (Updating from v2.3.0 or older)">
+                            <description>Auto-selected when TT_OStimPrism.esp is already active in your load order. Installs a lightweight cleanup stub for TT_OStimPrism.esp that unregisters legacy script events, stops the old quest, and prevents missing-plugin warnings or ESL index shifts on existing saves. All HUD bar hiding and OCum integration still run natively in OStimPrism.dll. You can switch to Standard Install (No ESP) on your next new game.</description>
+                            <files>
+                                <folder source="LegacyUpgrade" destination="" priority="0" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <defaultType name="Optional" />
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <fileDependency file="TT_OStimPrism.esp" state="Active" />
+                                            </dependencies>
+                                            <type name="Recommended" />
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+    </installSteps>
+</config>

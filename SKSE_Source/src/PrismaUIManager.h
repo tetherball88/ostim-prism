@@ -78,6 +78,7 @@ private:
     std::atomic<int64_t> lastFocusToggleMs{0};
     std::atomic<int64_t> lastInspectorToggleMs{0};
     int64_t lastExcitementPollMs = 0;
+    int64_t lastOCumPollMs = 0;
     bool wasFocusedLastPoll = false;
     std::unordered_map<uint32_t, bool> prevPolledKeyDown;
     uint32_t prevXInputMask = 0xFFFFFFFFu;

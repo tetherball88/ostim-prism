@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include "PrismaUIManager.h"
+#include "AddonCompat.h"
 #include "PortraitManager.h"
 #include "Settings.h"
 #include "UIUtil.h"
@@ -679,6 +680,20 @@ RE::BSEventNotifyControl PrismaUIManager::ProcessEvent(
     RE::BSTEventSource<SKSE::ModCallbackEvent>* /*a_source*/)
 {
     if (!a_event) return RE::BSEventNotifyControl::kContinue;
+
+    if (a_event->eventName == "ocum_play_cum_shoot_effect") {
+        if (auto* orgasmer = a_event->sender ? a_event->sender->As<RE::Actor>() : nullptr) {
+            const float numArg = a_event->numArg;
+            const RE::FormID actorID = orgasmer->GetFormID();
+            SKSE::GetTaskInterface()->AddTask([actorID, numArg]() {
+                if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID)) {
+                    AddonCompat::GetSingleton()->OnOCumShootEffect(actor, numArg);
+                }
+            });
+        }
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
     if (a_event->eventName != "ostim_actor_orgasm") return RE::BSEventNotifyControl::kContinue;
     // Only handle the player thread (threadID is passed as numArg)
     if (static_cast<int>(a_event->numArg) != 0) return RE::BSEventNotifyControl::kContinue;
@@ -1049,6 +1064,7 @@ void PrismaUIManager::Show() {
     hiddenByIdle = false;
     ResetFocusedInputState();
     lastExcitementPollMs = 0;
+    lastOCumPollMs = 0;
     ResetIdleTimer();
     ApplyVisibility();
 
@@ -1219,6 +1235,10 @@ void PrismaUIManager::PollUpdate(uint64_t generation) {
     if (isCurrentlyVisible && (nowMs - lastExcitementPollMs >= 100)) {
         lastExcitementPollMs = nowMs;
         UpdateExcitements();
+    }
+    if (AddonCompat::GetSingleton()->HasOCum() && (nowMs - lastOCumPollMs >= 5000)) {
+        lastOCumPollMs = nowMs;
+        AddonCompat::GetSingleton()->UpdateOCumActors(currentThreadID);
     }
     CheckIdleTimeout();
 
@@ -1610,6 +1630,7 @@ void PrismaUIManager::OnThreadEvent(OstimNG_API::Thread::ThreadEvent eventType, 
                 SKSE::log::info("Thread started: {}", threadID);
                 manager->currentThreadID = threadID;
                 PortraitManager::GetSingleton()->OnSceneChanged();
+                AddonCompat::GetSingleton()->OnThreadStarted(threadID);
                 SetCrosshairTarget(false);
                 manager->Show();
                 break;

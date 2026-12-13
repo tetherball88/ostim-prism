@@ -106,10 +106,11 @@ jobs:
           TAG="${{ steps.changelog.outputs.tag }}"
           # quote paths in case
           zip -r "out/OStimPrism_${TAG}.zip" \
+            fomod/ \
             Scripts/ \
             SKSE/ \
             Magelight/ \
-            TT_OStimPrism.esp \
+            LegacyUpgrade/ \
             -x ".github/*"
 
       - name: Upload release artifact

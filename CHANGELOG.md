@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.4.0
+
+### Changed
+
+- **ESP-Free Pure SKSE Install (FOMOD Installer)** — Ported all OStim, OEndurance, and OCum HUD bar suppression and OCum cum-progress syncing natively into `OStimPrism.dll`, removing the need for `TT_OStimPrism.esp` and baked Papyrus quest scripts on new installs. New installs now have zero save footprint and can be safely installed or removed at any point mid-playthrough.
+- **Automatic Mid-Save Upgrade Bridge (FOMOD)** — Added a FOMOD installer with two options:
+  - **Standard Install (No ESP — Recommended)** — Auto-selected for new installs and new playthroughs.
+  - **Mid-Save Upgrade Bridge (Updating from v2.3.0 or older)** — Auto-selected when `TT_OStimPrism.esp` is already active in your load order. Installs a lightweight cleanup stub that unregisters legacy script events, stops the old quest, and prevents missing-plugin warnings or ESL index shifts on existing saves.
+
+---
+
 ## v2.3.0
 
 ### Added

@@ -156,8 +156,8 @@ public:
     // Clear all cached additional progress values (e.g. on game load)
     void ClearAdditionalProgress();
 
-    // Return FormIDs of non-female actors in the given thread
-    std::vector<RE::FormID> GetNonFemaleActorFormIDs(uint32_t threadID);
+    // Return FormIDs of schlong-equipped actors in the given thread (matches OStim.IsFemale == !OActor.HasSchlong)
+    std::vector<RE::FormID> GetSchlongActorFormIDs(uint32_t threadID);
 
     // Find the 0-based index of an actor in the given thread by their FormID.
     // Returns -1 if not found.

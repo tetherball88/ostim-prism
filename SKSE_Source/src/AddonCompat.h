@@ -30,7 +30,8 @@ public:
     void OnOCumShootEffect(RE::Actor* orgasmer, float numArg);
 
     // Hides OCum's native SkyUI widget bar via Scaleform on the UI thread.
-    void HideOCumBar();
+    // Returns true if the widget root was initialized and the hide task was queued.
+    bool HideOCumBar();
 
     bool HasOCum() const { return hasOCum; }
 
@@ -42,6 +43,7 @@ private:
 
     void DisableOStimBars();
     void DisableOEnduranceBars();
+    void QueryOCumActor(RE::Actor* actor, RE::BSTSmartPointer<RE::BSScript::Object>& ocumObj);
 
     AddonCompat() = default;
     ~AddonCompat() = default;

@@ -337,12 +337,12 @@ void OStimDataProvider::SetActorAdditionalProgress(RE::FormID actorID, float pro
     std::lock_guard<std::mutex> lock(mapMutex);
 
     SKSE::log::info("Setting additional progress for actor {} to {}", actorID, progress);
-    
-    // If progress is effectively zero, remove from map to save space
-    if (std::abs(progress) < 0.001f) {
+
+    // Negative values clear the additional progress bar; 0.0..100.0 keeps the empty/filled track visible
+    if (progress < 0.0f) {
         additionalProgressMap.erase(actorID);
     } else {
-        additionalProgressMap[actorID] = progress;
+        additionalProgressMap[actorID] = std::clamp(progress, 0.0f, 100.0f);
     }
 }
 
@@ -351,14 +351,14 @@ void OStimDataProvider::ClearAdditionalProgress() {
     additionalProgressMap.clear();
 }
 
-std::vector<RE::FormID> OStimDataProvider::GetNonFemaleActorFormIDs(uint32_t threadID) {
+std::vector<RE::FormID> OStimDataProvider::GetSchlongActorFormIDs(uint32_t threadID) {
     std::vector<RE::FormID> result;
     if (!ostimAPI) return result;
     constexpr uint32_t MAX_ACTORS = 10;
     OstimNG_API::Thread::ActorData buffer[MAX_ACTORS];
     uint32_t count = ostimAPI->GetActors(threadID, buffer, MAX_ACTORS);
     for (uint32_t i = 0; i < count; ++i) {
-        if (!buffer[i].isFemale && buffer[i].formID != 0) {
+        if (buffer[i].hasSchlong && buffer[i].formID != 0) {
             result.push_back(buffer[i].formID);
         }
     }

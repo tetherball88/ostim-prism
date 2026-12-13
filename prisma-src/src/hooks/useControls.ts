@@ -50,8 +50,8 @@ export const useControls = () => {
 
     const dispatchHotkeyAction = (code: number, allowMenuAndSceneHotkeys: boolean): boolean => {
       if (code <= 0) return false;
-      const { keys } = useOStimStore.getState();
-      if (keys.toggleFocusKeys?.includes(code)) {
+      const { keys, mainBlockHidden } = useOStimStore.getState();
+      if (!mainBlockHidden && keys.toggleFocusKeys?.includes(code)) {
         window.sendAction?.(JSON.stringify({ action: 'toggleFocus' }));
         return true;
       }
@@ -66,11 +66,11 @@ export const useControls = () => {
       if (!allowMenuAndSceneHotkeys) {
         return false;
       }
-      if (code === keys.keySearch) {
+      if (!mainBlockHidden && code === keys.keySearch) {
         window.showMenu('searchMenu');
         return true;
       }
-      if (code === keys.keyAlignment) {
+      if (!mainBlockHidden && code === keys.keyAlignment) {
         window.showMenu('alignMenu');
         return true;
       }
@@ -176,6 +176,15 @@ export const useControls = () => {
         return;
       }
 
+      if (useOStimStore.getState().mainBlockHidden) {
+        resetHeldKey();
+        if (keyCode === 27 && !e.repeat) {
+          e.preventDefault();
+          window.sendAction?.(JSON.stringify({ action: 'exitFocus' }));
+        }
+        return;
+      }
+
       const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
       if (controlStr) {
         if (
@@ -218,12 +227,17 @@ export const useControls = () => {
         document.activeElement.classList.contains('search-input');
       const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
       if (controlStr) {
-        resetHeldKey();
+        if (!heldKeyControl || heldKeyControl === controlStr) {
+          resetHeldKey();
+        }
         window.handleControlEnd?.();
       }
     };
 
     const handleWheel = (e: WheelEvent) => {
+      if (useOStimStore.getState().mainBlockHidden) {
+        return;
+      }
       e.preventDefault();
       const { focusBlock, activeMenu, settings } = useOStimStore.getState();
       if (focusBlock === 'menu' && (activeMenu === 'navigation' || activeMenu === 'utilityOptions') && settings.enableGridMenu) {
@@ -255,6 +269,10 @@ export const useControls = () => {
         return true;
       }
       if (ev.control === 'rightStick' && ev.phase === 'change') {
+        if (useOStimStore.getState().mainBlockHidden) {
+          rightStickScrollAcc = 0;
+          return false;
+        }
         if (Math.abs(ev.y) < 0.25) {
           rightStickScrollAcc = 0;
           return true;
@@ -282,6 +300,14 @@ export const useControls = () => {
 
         if (ev.phase === 'press' && skseCode && dispatchHotkeyAction(skseCode, true)) {
           return true;
+        }
+
+        if (useOStimStore.getState().mainBlockHidden) {
+          if (ev.phase === 'press' && ev.action === 'cancel') {
+            window.sendAction?.(JSON.stringify({ action: 'exitFocus' }));
+            return true;
+          }
+          return false;
         }
 
         let controlStr: string | null = null;

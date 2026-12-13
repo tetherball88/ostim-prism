@@ -21,13 +21,13 @@ namespace {
         RE::TESDataHandler* dh,
         RE::FormID localID,
         std::string_view pluginName,
-        std::string_view editorID)
+        const char* editorID)
     {
-        if (!dh) return nullptr;
+        if (!dh || !editorID) return nullptr;
 
         if (auto* g = dh->LookupForm<RE::TESGlobal>(localID, pluginName)) {
             const char* edid = g->GetFormEditorID();
-            if (!edid || !edid[0] || _stricmp(edid, editorID.data()) == 0) {
+            if (!edid || !edid[0] || _stricmp(edid, editorID) == 0) {
                 return g;
             }
         }
@@ -35,7 +35,7 @@ namespace {
         for (auto* g : dh->GetFormArray<RE::TESGlobal>()) {
             if (!g) continue;
             const char* edid = g->GetFormEditorID();
-            if (edid && _stricmp(edid, editorID.data()) == 0) {
+            if (edid && _stricmp(edid, editorID) == 0) {
                 return g;
             }
         }
@@ -143,16 +143,35 @@ void AddonCompat::OnGameLoaded() {
         HideOCumBar();
     });
 
-    // OCumScript::OnLoad() waits 1s before calling InitBar(), and SkyUI widgets initialize asynchronously.
-    // Re-apply HideOCumBar() after a short delay so the native OCum bar stays hidden.
+    // OCumScript::OnLoad() waits 1s before calling InitBar(), and SkyUI widgets initialize asynchronously
+    // (especially on New Game / character creation). Retry periodically until _widgetRoot is ready and hidden.
     if (hasOCum) {
         std::thread([this, gen]() {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2500));
-            if (loadGeneration.load() != gen) return;
-            SKSE::GetTaskInterface()->AddTask([this, gen]() {
+            constexpr int kMaxAttempts = 12; // Up to ~30s total
+            for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2500));
                 if (loadGeneration.load() != gen) return;
-                HideOCumBar();
-            });
+
+                auto done = std::make_shared<std::atomic<bool>>(false);
+                auto finished = std::make_shared<std::atomic<bool>>(false);
+                SKSE::GetTaskInterface()->AddTask([this, gen, done, finished]() {
+                    if (loadGeneration.load() == gen) {
+                        done->store(HideOCumBar());
+                    } else {
+                        done->store(true);
+                    }
+                    finished->store(true);
+                });
+
+                // Wait briefly for the main-thread check (or load generation change) before deciding whether to retry
+                for (int waitTick = 0; waitTick < 50 && !finished->load(); ++waitTick) {
+                    if (loadGeneration.load() != gen) return;
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                }
+                if (done->load()) {
+                    return;
+                }
+            }
         }).detach();
     }
 }
@@ -190,8 +209,8 @@ void AddonCompat::DisableOEnduranceBars() {
     }
 }
 
-void AddonCompat::HideOCumBar() {
-    if (!hasOCum) return;
+bool AddonCompat::HideOCumBar() {
+    if (!hasOCum) return true;
 
     RE::BSTSmartPointer<RE::BSScript::Object> cumBarObj;
     if (auto ocumObj = GetOCumScriptObject()) {
@@ -214,32 +233,25 @@ void AddonCompat::HideOCumBar() {
         }
     }
 
-    if (!cumBarObj) return;
+    if (!cumBarObj) return false;
 
     std::string widgetRoot;
     if (const auto* rootVar = cumBarObj->GetVariable("_widgetRoot"); rootVar && rootVar->IsString()) {
         widgetRoot = std::string(rootVar->GetString());
     }
-    if (widgetRoot.empty()) return;
-
-    std::string menuName = "HUD Menu";
-    if (const auto* menuVar = cumBarObj->GetProperty("HUD_MENU"); menuVar && menuVar->IsString()) {
-        auto sv = menuVar->GetString();
-        if (!sv.empty()) {
-            menuName = std::string(sv);
-        }
-    }
+    if (widgetRoot.empty()) return false;
 
     std::string path = widgetRoot + "._visible";
-    SKSE::GetTaskInterface()->AddUITask([menuName = std::move(menuName), path = std::move(path)]() {
+    SKSE::GetTaskInterface()->AddUITask([path = std::move(path)]() {
         auto* ui = RE::UI::GetSingleton();
         if (!ui) return;
-        auto menu = ui->GetMenu(menuName);
+        auto menu = ui->GetMenu(RE::HUDMenu::MENU_NAME);
         if (menu && menu->uiMovie) {
             RE::GFxValue visible(false);
             menu->uiMovie->SetVariable(path.c_str(), visible);
         }
     });
+    return true;
 }
 
 void AddonCompat::OnThreadStarted(uint32_t threadID) {
@@ -249,33 +261,38 @@ void AddonCompat::OnThreadStarted(uint32_t threadID) {
     HideOCumBar();
 }
 
+void AddonCompat::QueryOCumActor(RE::Actor* actor, RE::BSTSmartPointer<RE::BSScript::Object>& ocumObj) {
+    if (!actor || !ocumObj) return;
+
+    const auto* skyrimVM = RE::SkyrimVM::GetSingleton();
+    auto vm = skyrimVM ? skyrimVM->GetImpl() : nullptr;
+    if (!vm) return;
+
+    auto state = std::make_shared<CumQueryState>();
+    state->actorFormID = actor->GetFormID();
+
+    {
+        std::unique_ptr<RE::BSScript::IFunctionArguments> args(RE::MakeFunctionArguments(static_cast<RE::Actor*>(actor)));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb = RE::make_smart<CumAmountCallback>(state, false);
+        vm->DispatchMethodCall(ocumObj, "GetCumStoredAmount", args.get(), cb);
+    }
+    {
+        std::unique_ptr<RE::BSScript::IFunctionArguments> args(RE::MakeFunctionArguments(static_cast<RE::Actor*>(actor)));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb = RE::make_smart<CumAmountCallback>(state, true);
+        vm->DispatchMethodCall(ocumObj, "GetMaxCumStoragePossible", args.get(), cb);
+    }
+}
+
 void AddonCompat::UpdateOCumActors(uint32_t threadID) {
     if (threadID != 0 || !hasOCum) return;
 
     auto ocumObj = GetOCumScriptObject();
     if (!ocumObj) return;
 
-    const auto* skyrimVM = RE::SkyrimVM::GetSingleton();
-    auto vm = skyrimVM ? skyrimVM->GetImpl() : nullptr;
-    if (!vm) return;
-
-    const auto maleActors = OStimDataProvider::GetSingleton()->GetNonFemaleActorFormIDs(threadID);
-    for (RE::FormID formID : maleActors) {
-        auto* actor = RE::TESForm::LookupByID<RE::Actor>(formID);
-        if (!actor) continue;
-
-        auto state = std::make_shared<CumQueryState>();
-        state->actorFormID = formID;
-
-        {
-            std::unique_ptr<RE::BSScript::IFunctionArguments> args(RE::MakeFunctionArguments(static_cast<RE::Actor*>(actor)));
-            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb = RE::make_smart<CumAmountCallback>(state, false);
-            vm->DispatchMethodCall(ocumObj, "GetCumStoredAmount", args.get(), cb);
-        }
-        {
-            std::unique_ptr<RE::BSScript::IFunctionArguments> args(RE::MakeFunctionArguments(static_cast<RE::Actor*>(actor)));
-            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb = RE::make_smart<CumAmountCallback>(state, true);
-            vm->DispatchMethodCall(ocumObj, "GetMaxCumStoragePossible", args.get(), cb);
+    const auto schlongActors = OStimDataProvider::GetSingleton()->GetSchlongActorFormIDs(threadID);
+    for (RE::FormID formID : schlongActors) {
+        if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(formID)) {
+            QueryOCumActor(actor, ocumObj);
         }
     }
 }
@@ -283,8 +300,15 @@ void AddonCompat::UpdateOCumActors(uint32_t threadID) {
 void AddonCompat::OnOCumShootEffect(RE::Actor* orgasmer, float numArg) {
     if (!orgasmer) return;
     HideOCumBar();
-    const float progress = std::clamp(numArg * 100.0f, 0.0f, 100.0f);
-    SKSE::log::info("AddonCompat: ocum_play_cum_shoot_effect for {} ({:08X}) = {:.1f}%",
-        orgasmer->GetName(), orgasmer->GetFormID(), progress);
-    OStimDataProvider::GetSingleton()->SetActorAdditionalProgress(orgasmer->GetFormID(), progress);
+
+    // Note: numArg in "ocum_play_cum_shoot_effect" is the ejaculated load fraction (amountML / maxStorage),
+    // not remaining stored cum. OCumMaleScript calls AdjustStoredCumAmount() right before sending this event,
+    // so query OCumScript directly for the actor's updated remaining cum percentage.
+    const float shotLoadPct = std::clamp(numArg * 100.0f, 0.0f, 100.0f);
+    SKSE::log::info("AddonCompat: ocum_play_cum_shoot_effect for {} ({:08X}) (load={:.1f}%), querying remaining cum",
+        orgasmer->GetName(), orgasmer->GetFormID(), shotLoadPct);
+
+    if (auto ocumObj = GetOCumScriptObject()) {
+        QueryOCumActor(orgasmer, ocumObj);
+    }
 }

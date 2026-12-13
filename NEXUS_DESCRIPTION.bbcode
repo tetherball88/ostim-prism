@@ -6,8 +6,8 @@
 
 [b]OStim Prism[/b] replaces the default OStim interface with a sleek, responsive overlay powered by [b]Magelight UI[/b]. Control scenes with your mouse, keyboard, or controller—customize every panel's position and size right on screen, switch between a compact icon grid or classic list, and track every participant's stats at a glance.
 
-[quote][b][color=#64b5f6]⚡ Now Powered by Magelight UI (v2.0.0)[/color][/b]
-OStim Prism has migrated from Prisma UI to [b]Magelight UI[/b] for smoother rendering, zero performance cost when hidden, native gamepad navigation, and seamless focus switching with other Magelight overlays like [b]OStim Navigator[/b].[/quote]
+[quote][b][color=#64b5f6]⚡ Pure SKSE & Powered by Magelight UI (v2.4.0)[/color][/b]
+OStim Prism runs natively on [b]Magelight UI[/b] and [b]OStimPrism.dll[/b] with [b]no ESP plugin required[/b] on new installs—zero save footprint, safe to install or remove mid-playthrough, native gamepad navigation, and seamless focus switching with other Magelight overlays like [b]OStim Navigator[/b]. Updating mid-save from v2.3.0 or older? The FOMOD installer automatically selects the [b]Mid-Save Upgrade Bridge[/b] to clean up the legacy quest safely.[/quote]
 
 [line]
 
@@ -40,6 +40,7 @@ No config file editing required! Enter [b]Cursor Mode[/b] ([b]Left Alt[/b]) and 
 [*][b]Resize:[/b] Click [b]−[/b] / [b]+[/b] or click the percentage box to type a scale between [b]30%[/b] and [b]250%[/b].[/*]
 [*][b]Grid vs. List (Main Panel):[/b] Click the [b]Grid / List[/b] toggle button to switch menu styles. When Grid mode is active, set your preferred [b]Cols × Rows[/b] (1–12) right next to it.[/*]
 [*][b]Portraits vs. No Portraits (Excitement Circles):[/b] Click the [b]Portraits / No Portraits[/b] toggle button to show or hide 3D actor portraits inside the excitement rings.[/*]
+[*][b]Excitement Visibility Mode (Excitement Circles):[/b] Cycle between [b]Auto Hide[/b] (hides with main UI), [b]Visible on Idle[/b] (stays visible when the navigation grid fades out on idle), and [b]Always Visible[/b] (stays visible on both idle fade-out and the Hide UI hotkey).[/*]
 [/list]
 Every change is saved automatically to [font=Courier New]OStimPrism.ini[/font] so it persists across reloads and new saves.
 
@@ -92,6 +93,7 @@ Most layout options can be changed directly in-game using the hover toolbars, wh
 [*][b]MainBlockX / MainBlockY / MainBlockScale:[/b] Saved position and scale (%) of the main panel.[/*]
 [*][b]ExcitementBlockX / ExcitementBlockY / ExcitementBlockScale:[/b] Saved position and scale (%) of the excitement circles.[/*]
 [*][b]EnablePortraits:[/b] [i]1[/i] to show 3D Phantasm portraits, [i]0[/i] for classic climax counters (also toggleable in-game).[/*]
+[*][b]ExcitementVisibilityMode:[/b] [i]0[/i] = Auto Hide (Default), [i]1[/i] = Visible on Idle, [i]2[/i] = Always Visible (also toggleable in-game on the excitement circles' toolbar).[/*]
 [*][b]IdleTimeoutSeconds:[/b] Seconds of inactivity before the HUD auto-hides. Set to [i]0[/i] to keep it visible at all times (Default: [i]30[/i]).[/*]
 [*][b]TrackedMenus:[/b] Comma-separated list of Skyrim menus (Inventory, Map, Console, etc.) that automatically hide OStim Prism when opened. Add custom mod menu names here if needed.[/*]
 [/list]

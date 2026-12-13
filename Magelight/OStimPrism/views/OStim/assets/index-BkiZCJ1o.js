@@ -7771,7 +7771,14 @@
         }
       }
     },
-    setMainBlockHidden: (hidden) => set(() => ({ mainBlockHidden: hidden })),
+    setMainBlockHidden: (hidden) => {
+      if (hidden && typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+        if (document.activeElement.closest(".hud-main-block")) {
+          document.activeElement.blur();
+        }
+      }
+      set(() => ({ mainBlockHidden: hidden }));
+    },
     setGameReady: () => set(() => ({ gameReady: true }))
   });
   const mockUtilityOptions = [
@@ -9650,8 +9657,8 @@
       const dispatchHotkeyAction = (code, allowMenuAndSceneHotkeys) => {
         var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
         if (code <= 0) return false;
-        const { keys } = useOStimStore.getState();
-        if ((_a2 = keys.toggleFocusKeys) == null ? void 0 : _a2.includes(code)) {
+        const { keys, mainBlockHidden } = useOStimStore.getState();
+        if (!mainBlockHidden && ((_a2 = keys.toggleFocusKeys) == null ? void 0 : _a2.includes(code))) {
           (_b2 = window.sendAction) == null ? void 0 : _b2.call(window, JSON.stringify({ action: "toggleFocus" }));
           return true;
         }
@@ -9666,11 +9673,11 @@
         if (!allowMenuAndSceneHotkeys) {
           return false;
         }
-        if (code === keys.keySearch) {
+        if (!mainBlockHidden && code === keys.keySearch) {
           window.showMenu("searchMenu");
           return true;
         }
-        if (code === keys.keyAlignment) {
+        if (!mainBlockHidden && code === keys.keyAlignment) {
           window.showMenu("alignMenu");
           return true;
         }
@@ -9730,6 +9737,7 @@
         return false;
       };
       const handleKeyDown = (e) => {
+        var _a2;
         if (document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains("block-scale-input")) {
           return;
         }
@@ -9746,6 +9754,14 @@
         }
         if (!e.repeat && dispatchHotkeyAction(keyCode, !isSearchInput)) {
           e.preventDefault();
+          return;
+        }
+        if (useOStimStore.getState().mainBlockHidden) {
+          resetHeldKey();
+          if (keyCode === 27 && !e.repeat) {
+            e.preventDefault();
+            (_a2 = window.sendAction) == null ? void 0 : _a2.call(window, JSON.stringify({ action: "exitFocus" }));
+          }
           return;
         }
         const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
@@ -9783,11 +9799,16 @@
         const isSearchInput = document.activeElement instanceof HTMLInputElement && document.activeElement.classList.contains("search-input");
         const controlStr = mapKeyCodeToControl(keyCode, isSearchInput);
         if (controlStr) {
-          resetHeldKey();
+          if (!heldKeyControl || heldKeyControl === controlStr) {
+            resetHeldKey();
+          }
           (_a2 = window.handleControlEnd) == null ? void 0 : _a2.call(window);
         }
       };
       const handleWheel = (e) => {
+        if (useOStimStore.getState().mainBlockHidden) {
+          return;
+        }
         e.preventDefault();
         const { focusBlock, activeMenu, settings } = useOStimStore.getState();
         if (focusBlock === "menu" && (activeMenu === "navigation" || activeMenu === "utilityOptions") && settings.enableGridMenu) {
@@ -9798,7 +9819,7 @@
       };
       let rightStickScrollAcc = 0;
       const disposeGamepad = (_b = (_a = window.magelight) == null ? void 0 : _a.gamepad) == null ? void 0 : _b.onAction((ev) => {
-        var _a2, _b2, _c;
+        var _a2, _b2, _c, _d;
         if (ev.phase === "cancel") {
           rightStickScrollAcc = 0;
           gamepadHeldAction = null;
@@ -9819,6 +9840,10 @@
           return true;
         }
         if (ev.control === "rightStick" && ev.phase === "change") {
+          if (useOStimStore.getState().mainBlockHidden) {
+            rightStickScrollAcc = 0;
+            return false;
+          }
           if (Math.abs(ev.y) < 0.25) {
             rightStickScrollAcc = 0;
             return true;
@@ -9844,6 +9869,13 @@
           const skseCode = gamepadControlToSkseKeyCode[ev.control] ?? 0;
           if (ev.phase === "press" && skseCode && dispatchHotkeyAction(skseCode, true)) {
             return true;
+          }
+          if (useOStimStore.getState().mainBlockHidden) {
+            if (ev.phase === "press" && ev.action === "cancel") {
+              (_d = window.sendAction) == null ? void 0 : _d.call(window, JSON.stringify({ action: "exitFocus" }));
+              return true;
+            }
+            return false;
           }
           let controlStr = null;
           switch (ev.action) {

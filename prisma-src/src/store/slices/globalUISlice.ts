@@ -250,6 +250,13 @@ export const createGlobalUISlice: StoreSlice<import('../types').GlobalUISlice> =
             }
         }
     },
-    setMainBlockHidden: (hidden: boolean) => set(() => ({ mainBlockHidden: hidden })),
+    setMainBlockHidden: (hidden: boolean) => {
+        if (hidden && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+            if (document.activeElement.closest('.hud-main-block')) {
+                document.activeElement.blur();
+            }
+        }
+        set(() => ({ mainBlockHidden: hidden }));
+    },
     setGameReady: () => set(() => ({ gameReady: true })),
 });

@@ -9,6 +9,12 @@
   - **Standard Install (No ESP — Recommended)** — Auto-selected for new installs and new playthroughs.
   - **Mid-Save Upgrade Bridge (Updating from v2.3.0 or older)** — Auto-selected when `TT_OStimPrism.esp` is already active in your load order. Installs a lightweight cleanup stub that unregisters legacy script events, stops the old quest, and prevents missing-plugin warnings or ESL index shifts on existing saves.
 
+### Fixed
+
+- **Accurate OCum Progress, Futanari Support & `0%` Ring Display** — Fixed the OCum ring briefly jumping to the ejaculated load percentage on climax instead of remaining stored cum, fixed schlong-equipped female / futanari actors being skipped during OCum polling, and kept the empty `0%` cum ring track and tooltip visible when cum storage drains completely.
+- **Reliable OCum Bar Hiding on New Games** — Added SkyUI widget-initialization retries on game load so OCum's native bar is reliably hidden even during slow New Game / character creation startups.
+- **Hidden Main Panel Input Guard & Default INI Setting** — Prevented shared Magelight focus from routing menu navigation or scrolling into the hidden main panel when excitement bars stay visible (`Always Visible` + `Hide UI`), and restored `ExcitementVisibilityMode = 0` (`Auto Hide`) as the default in `OStimPrism.ini`.
+
 ---
 
 ## v2.3.0
